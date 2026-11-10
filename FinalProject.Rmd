@@ -22,6 +22,7 @@ trees_cleaned <- trees_cleaned %>%
 
 str(trees_cleaned)
 ```
+#Cleaning
 
 ```{r}
 sum(duplicated(trees_cleaned$CN))
@@ -34,6 +35,7 @@ n_distinct(trees_cleaned$SPCD)
 trees_cleaned %>%
   count(SPCD, sort = TRUE)
 
+
 species_summary <- trees_cleaned %>%
   group_by(SPCD) %>%
   summarise(
@@ -43,16 +45,39 @@ species_summary <- trees_cleaned %>%
 
 head(species_summary, 10)
 
+
 year_summary <- trees_cleaned %>%
   count(INVYR, sort = TRUE)
 
 year_summary
 
+
 county_summary <- trees_cleaned %>%
   count(COUNTYCD, sort = TRUE)
 
 county_summary
+
+
+sum(duplicated(trees_cleaned[c("CN", "INVYR")]))
+summary(trees_cleaned %>%
+    select(INVYR, DIA, HT, CARBON_AG))
+
+
+cleaning_summary <- data.frame(
+  Total_Records = nrow(trees_cleaned),
+  Unique_Species = n_distinct(trees_cleaned$SPCD),
+  Unique_Counties = n_distinct(trees_cleaned$COUNTYCD),
+  Inventory_Years = n_distinct(trees_cleaned$INVYR),
+  Missing_Species_Codes = sum(is.na(trees_cleaned$SPCD)),
+  Missing_Diameter = sum(is.na(trees_cleaned$DIA)),
+  Missing_Height = sum(is.na(trees_cleaned$HT)))
+
+knitr::kable(cleaning_summary)
 ```
+
+
+
+#Subsetting
 
 ```{r}
 trees_diameter <- trees_cleaned %>%
@@ -60,4 +85,17 @@ trees_diameter <- trees_cleaned %>%
 
 species_data <- trees_cleaned %>%
   select(CN, INVYR, COUNTYCD, SPCD)
+
+trees_diameter <- trees_diameter %>%
+  mutate(Diameter_Class = case_when(
+      DIA < 6 ~ "Small",
+      DIA >= 6 & DIA < 12 ~ "Medium",
+      DIA >= 12 ~ "Large"))
+
+trees_cleaned <- trees_cleaned %>%
+  mutate(Inventory_Period = case_when(
+      INVYR < 2000 ~ "Before 2000",
+      INVYR >= 2000 & INVYR < 2010 ~ "2000-2009",
+      INVYR >= 2010 & INVYR < 2020 ~ "2010-2019",
+      INVYR >= 2020 ~ "2020 or later"))
 ```
