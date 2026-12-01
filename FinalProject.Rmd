@@ -6,6 +6,7 @@ output: html_document
 ---
 
 ```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE)
 library(tidyverse)
 library(scales)
 library(knitr)
@@ -14,14 +15,14 @@ library(knitr)
 ```{r}
 tree_data <- read.csv("C:/Users/mla30/Downloads/FANR5050/Final/FinalProject/DE_TREE.csv")
 trees_cleaned <- tree_data %>%
-  select(CN, INVYR, COUNTYCD, STATUSCD, SPCD, DIA, TREE, CARBON_AG, HT)
+  select(CN, INVYR, COUNTYCD, STATUSCD, SPCD, DIA, TREE, CARBON_AG, HT, PLT_CN)
 trees_cleaned <- trees_cleaned %>%
   filter(STATUSCD == 1,
     !is.na(SPCD))
 
 str(trees_cleaned)
 ```
-#Cleaning
+# Cleaning
 
 ```{r}
 sum(duplicated(trees_cleaned$CN))
@@ -48,13 +49,17 @@ head(species_summary, 10)
 year_summary <- trees_cleaned %>%
   count(INVYR, sort = TRUE)
 
-year_summary
-
 
 county_summary <- trees_cleaned %>%
-  count(COUNTYCD, sort = TRUE)
-
-county_summary
+  group_by(COUNTYCD) %>%
+  summarise(
+    Total_Records = n(),
+    .groups = "drop") %>%
+  mutate(COUNTYCD = recode(
+      as.character(COUNTYCD),
+      "1" = "Kent",
+      "3" = "New Castle",
+      "5" = "Sussex"))
 
 
 sum(duplicated(trees_cleaned[c("CN", "INVYR")]))
@@ -72,18 +77,48 @@ cleaning_summary <- data.frame(
   Missing_Height = sum(is.na(trees_cleaned$HT)))
 
 knitr::kable(cleaning_summary)
+
+```
+
+```{r}
+# Joining Data, custom and if statement
+plot_data <- read.csv("C:/Users/mla30/Downloads/FANR5050/Final/DE_PLOT.csv")
+
+trees_joined <- trees_cleaned %>%
+  left_join(plot_data %>% select(CN, LAT, LON, ELEV),
+            by = c("PLT_CN" = "CN"))
+
+nrow(trees_joined)              
+sum(!is.na(trees_joined$LAT))
+
+
+calculate_percentage <- function(x) {
+  (x / sum(x)) * 100}
+
+species_summary <- species_summary %>%
+  mutate(Species_Percentage =
+    calculate_percentage(Total_Records))
+
+
+total_records <- nrow(trees_cleaned)
+
+if (total_records > 20000) {
+  print("The dataset contains a large number of tree records.")
+} else {
+  print("The dataset contains a smaller number of tree records.")
+}
 ```
 
 
 
-#Subsetting
+# Subsetting
 
 ```{r}
 trees_diameter <- trees_cleaned %>%
   filter(!is.na(DIA), DIA > 0)
 
 species_data <- trees_cleaned %>%
-  select(CN, INVYR, COUNTYCD, SPCD)
+  select(CN, INVYR, COUNTYCD, SPCD, PLT_CN)
 
 trees_diameter <- trees_diameter %>%
   mutate(Diameter_Class = case_when(
@@ -97,9 +132,14 @@ trees_cleaned <- trees_cleaned %>%
       INVYR >= 2000 & INVYR < 2010 ~ "2000-2009",
       INVYR >= 2010 & INVYR < 2020 ~ "2010-2019",
       INVYR >= 2020 ~ "2020 or later"))
+
+trees_diameter <- trees_diameter %>%
+  mutate(Diameter_Class = factor(
+      Diameter_Class,
+      levels = c("Small", "Medium", "Large")))
 ```
 
-#Summary
+# Summary
 
 ```{r}
 species_summary <- trees_cleaned %>%
@@ -128,65 +168,90 @@ county_species <- trees_cleaned %>%
 knitr::kable(head(county_species, 15))
 ```
 
-#Graph
+# Graph
 
 ```{r}
 top_species <- species_summary %>%
   slice_max(order_by = Total_Records,
     n = 15)
 
+# row chart
 ggplot(top_species,
        aes(x = reorder(as.factor(SPCD), Total_Records),
            y = Total_Records)) +
   geom_col(fill = "green") +
   coord_flip() +
-  labs(title = "Top 10 Most Frequently Recorded Tree Species",
+  labs(title = "Top 15 Most Frequently Recorded Tree Species",
     x = "Species Code",
     y = "Number of Records") +
   theme_minimal()
 
+# bar graph
+ggplot(county_summary,
+       aes(x = COUNTYCD, y = Total_Records)) +
+  geom_col(fill = "green") +
+  labs(
+    title = "Number of Tree Records by County",
+    x = "Delaware County",
+    y = "Number of Tree Records") +
+  theme_minimal()
 
+# Scatterplot
+ggplot(trees_cleaned %>%
+         filter(!is.na(DIA), !is.na(HT)),
+       aes(x = DIA, y = HT)) +
+  geom_point(alpha = 0.5, color = "red") +
+  labs(
+    title = "Relationship Between Tree Diameter and Height",
+    x = "Tree Diameter (inches)",
+    y = "Tree Height (feet)") +
+  theme_minimal()
+```
+
+
+```{r}
 county_summary <- trees_cleaned %>%
   group_by(COUNTYCD) %>%
   summarise(Total_Records = n(),
     .groups = "drop")
 
-ggplot(county_summary,
-       aes(x = as.factor(COUNTYCD),
-           y = Total_Records)) +
-  geom_col(fill = "blue") +
-  labs(
-    title = "Number of Tree Records by County",
-    x = "County Code",
-    y = "Number of Tree Records") +
-  theme_minimal()
 
-
-ggplot(county_summary,
-       aes(x = as.factor(COUNTYCD),
-           y = Total_Records)) +
-  geom_col(fill = "green") +
-  labs(
-    title = "Number of Tree Records by County",
-    x = "County Code",
-    y = "Number of Tree Records") +
-  theme_minimal()
 county_summary <- county_summary %>%
   mutate(COUNTYCD = recode(
       as.character(COUNTYCD),
       "1" = "Kent",
       "3" = "New Castle",
       "5" = "Sussex"))
+```
 
+# Summary Table
 
+```{r}
+species_summary <- trees_cleaned %>%
+  group_by(SPCD) %>%
+  summarise(
+    Record_Count = n(),
+    avg_diameter = mean(DIA, na.rm = TRUE),
+    avg_height = mean(HT, na.rm = TRUE),
+    avg_carbon = mean(CARBON_AG, na.rm = TRUE),
+    .groups = "drop") %>%
+  arrange(desc(Record_Count))
 
 species_table <- species_summary %>%
-  slice_max(order_by = Total_Records,
-    n = 15) %>%
-  select(SPCD, Total_Records, Species_Percentage, Average_Diameter, Average_Height,
-  Average_Carbon)
+  slice_max(
+    order_by = Record_Count,
+    n = 10,
+    with_ties = FALSE) %>%
+  select(SPCD, Record_Count,avg_diameter, avg_height, avg_carbon)
 
-knitr::kable(species_table,
-  digits = 3,
-  caption = "Top 15 Tree Species by Records")
+knitr::kable(
+  species_table,
+  digits = 2,
+  col.names = c(
+    "Species Code",
+    "Total Records",
+    "Mean Diameter (in)",
+    "Mean Height (ft)",
+    "Mean Aboveground Carbon"),
+  caption = "Top 10 Most Frequently Recorded Tree Species in Delaware FIA Data")
 ```
