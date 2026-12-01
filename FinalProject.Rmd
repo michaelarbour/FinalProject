@@ -24,6 +24,8 @@ str(trees_cleaned)
 ```
 # Cleaning
 
+I identified duplicate trees by 'CN' then removed any duplicate rows to ensure that trees were only counted one time. I then used the inventory year and species code to sum counts of records, checking missing values across the columns. I summarized other important variables such as CARBON_AG, HT, and DIA.
+
 ```{r}
 sum(duplicated(trees_cleaned$CN))
 trees_cleaned <- trees_cleaned %>%
@@ -35,31 +37,8 @@ n_distinct(trees_cleaned$SPCD)
 trees_cleaned %>%
   count(SPCD, sort = TRUE)
 
-
-species_summary <- trees_cleaned %>%
-  group_by(SPCD) %>%
-  summarise(
-    Record_Count = n(),
-    .groups = "drop") %>%
-  arrange(desc(Record_Count))
-
-head(species_summary, 10)
-
-
 year_summary <- trees_cleaned %>%
   count(INVYR, sort = TRUE)
-
-
-county_summary <- trees_cleaned %>%
-  group_by(COUNTYCD) %>%
-  summarise(
-    Total_Records = n(),
-    .groups = "drop") %>%
-  mutate(COUNTYCD = recode(
-      as.character(COUNTYCD),
-      "1" = "Kent",
-      "3" = "New Castle",
-      "5" = "Sussex"))
 
 
 sum(duplicated(trees_cleaned[c("CN", "INVYR")]))
@@ -79,6 +58,9 @@ cleaning_summary <- data.frame(
 knitr::kable(cleaning_summary)
 
 ```
+# Join and If Statement
+
+Here I joined data from DE.Plot, specifically latitude, longitude, and elevation from the PLT_CN. The calculate percentage function calculates the percent of each species in the total records. My if statements is structured to distinguish if a dataset contains more or less than 20,000 trees.
 
 ```{r}
 # Joining Data, custom and if statement
@@ -91,13 +73,11 @@ trees_joined <- trees_cleaned %>%
 nrow(trees_joined)              
 sum(!is.na(trees_joined$LAT))
 
-
 calculate_percentage <- function(x) {
   (x / sum(x)) * 100}
-
 species_summary <- species_summary %>%
   mutate(Species_Percentage =
-    calculate_percentage(Total_Records))
+      (Total_Records / sum(Total_Records)) * 100)
 
 
 total_records <- nrow(trees_cleaned)
@@ -112,6 +92,8 @@ if (total_records > 20000) {
 
 
 # Subsetting
+
+I filtered out missing species or incorrect diameters (negatives) and selected columns that identify species and location. Then I made three classes of small, medium, and large, also moving inventory years into different sections of time. 
 
 ```{r}
 trees_diameter <- trees_cleaned %>%
@@ -141,7 +123,10 @@ trees_diameter <- trees_diameter %>%
 
 # Summary
 
+I bunched the cleaned tree records by species code to calculate total record counts, mean height, mean diameter, and mean carbon. I totaled records from across counties with species codes to understand how the trees are spread across the state.
+
 ```{r}
+
 species_summary <- trees_cleaned %>%
   group_by(SPCD) %>%
   summarise(Total_Records = n(),
@@ -150,12 +135,6 @@ species_summary <- trees_cleaned %>%
     Average_Carbon = mean(CARBON_AG, na.rm = TRUE),
     .groups = "drop") %>%
   arrange(desc(Total_Records))
-
-knitr::kable(head(species_summary, 15))
-
-species_summary <- species_summary %>%
-  mutate(Species_Percentage =
-      (Total_Records / sum(Total_Records)) * 100)
 
 knitr::kable(head(species_summary, 15))
 
@@ -170,6 +149,7 @@ knitr::kable(head(county_species, 15))
 
 # Graph
 
+I created three graphs showcasing tree recrod patterns. The first being a horizontal row chart which shows the 15 most frequent tree species across the state. A bar chart that displays tree recrods by county, and finally a scatterplot showing the relationship between tree height and diameter.
 ```{r}
 top_species <- species_summary %>%
   slice_max(order_by = Total_Records,
@@ -187,6 +167,18 @@ ggplot(top_species,
   theme_minimal()
 
 # bar graph
+county_summary <- trees_cleaned %>%
+  group_by(COUNTYCD) %>%
+  summarise(Total_Records = n(),
+    .groups = "drop")
+
+county_summary <- county_summary %>%
+  mutate(COUNTYCD = recode(
+      as.character(COUNTYCD),
+      "1" = "Kent",
+      "3" = "New Castle",
+      "5" = "Sussex"))
+
 ggplot(county_summary,
        aes(x = COUNTYCD, y = Total_Records)) +
   geom_col(fill = "green") +
@@ -208,24 +200,9 @@ ggplot(trees_cleaned %>%
   theme_minimal()
 ```
 
-
-```{r}
-county_summary <- trees_cleaned %>%
-  group_by(COUNTYCD) %>%
-  summarise(Total_Records = n(),
-    .groups = "drop")
-
-
-county_summary <- county_summary %>%
-  mutate(COUNTYCD = recode(
-      as.character(COUNTYCD),
-      "1" = "Kent",
-      "3" = "New Castle",
-      "5" = "Sussex"))
-```
-
 # Summary Table
 
+My summary table showcases the 10 most recorded tree species in a table with mean diamter, height, and carbon.
 ```{r}
 species_summary <- trees_cleaned %>%
   group_by(SPCD) %>%
