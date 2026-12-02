@@ -216,7 +216,7 @@ species_table_summary <- trees_cleaned %>%
     .groups = "drop") %>%
   arrange(desc(Record_Count))
 
-species_table <- species_summary %>%
+species_table <- species_table_summary %>%
   slice_max(
     order_by = Record_Count,
     n = 10,
