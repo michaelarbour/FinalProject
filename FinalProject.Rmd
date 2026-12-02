@@ -136,7 +136,7 @@ calculate_percentage <- function(x) {
   (x / sum(x)) * 100}
 species_summary <- species_summary %>%
   mutate(Species_Percentage =
-      (Total_Records / sum(Total_Records)) * 100)
+      (Total_Records / calculate_percentage(Total_Records)) * 100)
 
 
 total_records <- nrow(trees_cleaned)
@@ -206,7 +206,7 @@ ggplot(trees_cleaned %>%
 
 My summary table showcases the 10 most recorded tree species in a table with mean diamter, height, and carbon.
 ```{r}
-species_summary <- trees_cleaned %>%
+species_table_summary <- trees_cleaned %>%
   group_by(SPCD) %>%
   summarise(
     Record_Count = n(),
