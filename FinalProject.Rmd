@@ -232,3 +232,7 @@ knitr::kable(
     "Mean Aboveground Carbon"),
   caption = "Top 10 Most Frequently Recorded Tree Species in Delaware FIA Data")
 ```
+
+# Takehome Messages
+
+There are several species that take up the majority percentage of recorded trees. Red Maple, Loblolly Pine, and Sweetgum take up the top three spots respectively. Diameter and height don't differ too much between these species, while Red Maple leads in stored carbon. American Holly is noticeably different from the rest of the species in the records in all four categories, presumably because this tree often grows in smaller bush forms. Sussex county has by far the most number of trees, leading to believe that it is the more rural, while new castle has very few recorded trees likely being more urban.
