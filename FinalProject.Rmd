@@ -58,36 +58,6 @@ cleaning_summary <- data.frame(
 knitr::kable(cleaning_summary)
 
 ```
-# Join and If Statement
-
-Here I joined data from DE.Plot, specifically latitude, longitude, and elevation from the PLT_CN. The calculate percentage function calculates the percent of each species in the total records. My if statements is structured to distinguish if a dataset contains more or less than 20,000 trees.
-
-```{r}
-# Joining Data, custom and if statement
-plot_data <- read.csv("C:/Users/mla30/Downloads/FANR5050/Final/DE_PLOT.csv")
-
-trees_joined <- trees_cleaned %>%
-  left_join(plot_data %>% select(CN, LAT, LON, ELEV),
-            by = c("PLT_CN" = "CN"))
-
-nrow(trees_joined)              
-sum(!is.na(trees_joined$LAT))
-
-calculate_percentage <- function(x) {
-  (x / sum(x)) * 100}
-species_summary <- species_summary %>%
-  mutate(Species_Percentage =
-      (Total_Records / sum(Total_Records)) * 100)
-
-
-total_records <- nrow(trees_cleaned)
-
-if (total_records > 20000) {
-  print("The dataset contains a large number of tree records.")
-} else {
-  print("The dataset contains a smaller number of tree records.")
-}
-```
 
 
 
@@ -146,6 +116,38 @@ county_species <- trees_cleaned %>%
 
 knitr::kable(head(county_species, 15))
 ```
+
+# Join, Custom, and If Statement
+
+Here I joined data from DE.Plot, specifically latitude, longitude, and elevation from the PLT_CN. The calculate percentage function calculates the percent of each species in the total records. My if statements is structured to distinguish if a dataset contains more or less than 20,000 trees.
+
+```{r}
+# Joining Data, custom and if statement
+plot_data <- read.csv("C:/Users/mla30/Downloads/FANR5050/Final/DE_PLOT.csv")
+
+trees_joined <- trees_cleaned %>%
+  left_join(plot_data %>% select(CN, LAT, LON, ELEV),
+            by = c("PLT_CN" = "CN"))
+
+nrow(trees_joined)              
+sum(!is.na(trees_joined$LAT))
+
+calculate_percentage <- function(x) {
+  (x / sum(x)) * 100}
+species_summary <- species_summary %>%
+  mutate(Species_Percentage =
+      (Total_Records / sum(Total_Records)) * 100)
+
+
+total_records <- nrow(trees_cleaned)
+
+if (total_records > 20000) {
+  print("The dataset contains a large number of tree records.")
+} else {
+  print("The dataset contains a smaller number of tree records.")
+}
+```
+
 
 # Graph
 
